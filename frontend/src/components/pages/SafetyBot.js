@@ -16,9 +16,8 @@ export default function SafetyBot() {
     {
       id: "1",
       type: "bot",
-      content: "Hello! I'm SafetyAI, your intelligent workplace safety assistant. I can help with safety protocols, PPE requirements, emergency procedures, risk assessments, and all workplace safety topics in multiple languages.",
+      content: "Hello! I'm SafetyAI, your workplace safety assistant. I can help with safety protocols, PPE, emergency procedures, and risk assessments in multiple languages.",
       timestamp: new Date(),
-      category: "general",
       language: "en"
     },
   ]);
@@ -29,18 +28,61 @@ export default function SafetyBot() {
   const [isTyping, setIsTyping] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState("en");
   const [speechError, setSpeechError] = useState("");
-  const [apiStatus, setApiStatus] = useState("connected");
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
 
   const [avatarState, setAvatarState] = useState("idle");
-  const [avatarExpression, setAvatarExpression] = useState("neutral");
   const [isAvatarSpeaking, setIsAvatarSpeaking] = useState(false);
 
-  // Groq Configuration (FREE)
-  const GROQ_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-   const GROQ_MODEL = "gemini-2.5-flash"; // Fast and free
-  const GROQ_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash";
+  // Translation function with proper environment variable
+  const translateText = async (text, targetLang) => {
+    if (!text || targetLang === "en") return text;
+    
+    try {
+      const apiKey = process.env.REACT_APP_TRANSLATE_API_KEY;
+      if (!apiKey) {
+        console.error("Translation API key not found");
+        return text;
+      }
+      
+      const url = `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`;
+      
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          q: text, 
+          target: targetLang,
+          format: "text"
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Translation API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.data?.translations?.[0]?.translatedText) {
+        return data.data.translations[0].translatedText;
+      }
+      return text;
+    } catch (error) {
+      console.error("Translation error:", error);
+      return text;
+    }
+  };
+
+  // Gemini configuration
+  const GROQ_API_KEY = process.env.REACT_APP_GEMINI_API_KEY;
+  const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash";
+  const CONFIGURED_GEMINI_MODEL = (process.env.REACT_APP_GEMINI_MODEL || process.env.NEXT_PUBLIC_GEMINI_MODEL || "").trim();
+  const GROQ_MODEL = CONFIGURED_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const GEMINI_MODEL_CANDIDATES = Array.from(new Set([
+    GROQ_MODEL,
+    DEFAULT_GEMINI_MODEL,
+    "gemini-2.0-flash"
+  ]));
+  const GROQ_API_URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
   const languageOptions = [
     { code: "en", name: "English", flag: "🇺🇸" },
@@ -56,111 +98,239 @@ export default function SafetyBot() {
     return languageOptions.find(lang => lang.code === code)?.name || "English";
   };
 
-  // Check for simple greetings
+  // Enhanced language detection with better Marathi identification
+  const detectLanguage = (text) => {
+    const trimmedText = text.trim();
+    
+    // Specific Marathi patterns and words
+    const marathiPatterns = [
+      'मी', 'तू', 'तो', 'ती', 'आहे', 'आहोत', 'काय', 'कसे', 'कसा', 'कशी', 
+      'कुठे', 'कोण', 'का', 'मराठी', 'महाराष्ट्र', 'झाला', 'झाले', 'झाली',
+      'आम्ही', 'तुम्ही', 'त्यांनी', 'जातो', 'येतो', 'बघतो', 'करतो', 'असतो',
+      'ठिकाणी', 'खबरदाऱ्या', 'घ्याव्यात', 'अपघात', 'टाळण्यासाठी', 'कामाच्या',
+      'वाटेत', 'माहिती', 'सांगा', 'मुलांना', 'घरी', 'बाहेर', 'आत', 'फार',
+      'चांगले', 'वाईट', 'लहान', 'मोठे', 'जुनं', 'नवीन', 'जेवण', 'झोप'
+    ];
+    
+    const hindiPatterns = [
+      'मैं', 'तुम', 'वह', 'यह', 'है', 'हैं', 'क्या', 'कैसे', 'कहाँ', 'कौन',
+      'हिंदी', 'भारत', 'जाता', 'आता', 'देखता', 'करता', 'होता', 'था', 'थी',
+      'कार्यस्थल', 'दुर्घटना', 'बचने', 'नियमों', 'पालन', 'उपकरण', 'सुरक्षा',
+      'कर्मचारी', 'प्रशिक्षण', 'आपातकाल', 'अग्निशामक', 'प्राथमिक', 'चिकित्सा'
+    ];
+
+    // Count matches for each language
+    let marathiScore = 0;
+    let hindiScore = 0;
+
+    marathiPatterns.forEach(pattern => {
+      if (trimmedText.includes(pattern)) marathiScore++;
+    });
+
+    hindiPatterns.forEach(pattern => {
+      if (trimmedText.includes(pattern)) hindiScore++;
+    });
+
+    console.log(`Language detection - Marathi: ${marathiScore}, Hindi: ${hindiScore}, Text: ${trimmedText}`);
+
+    // If clear Marathi patterns detected, return Marathi
+    if (marathiScore > hindiScore && marathiScore > 0) {
+      return "mr";
+    }
+
+    // If equal scores but has Marathi-specific words, prefer Marathi
+    if (marathiScore === hindiScore && marathiScore > 0) {
+      if (/(आहोत|कसा|कशी|मराठी|ठिकाण|खबरदार|घ्याव|टाळण)/.test(trimmedText)) {
+        return "mr";
+      }
+    }
+
+    // Devanagari script detection
+    if (/[\u0915-\u0945\u0950-\u097F]/.test(text)) {
+      // Additional Marathi-specific character and word checks
+      if (/(ळ|क्ष|ज्ञ|श्र|झाल|आहोत|कसा|कशी|कोणती|मराठी|ठिकाण|खबरदार|घ्याव|टाळण)/.test(text)) {
+        return "mr";
+      }
+      // If no clear distinction but has Marathi words, return Marathi
+      if (marathiScore > 0) return "mr";
+      return "hi";
+    }
+    
+    if (/[\u0C00-\u0C7F]/.test(text)) return "te";
+    if (/[\u0B80-\u0BFF]/.test(text)) return "ta";
+    if (/[\u0C80-\u0CFF]/.test(text)) return "kn";
+    if (/[\u0980-\u09FF]/.test(text)) return "bn";
+    return "en";
+  };
+
+  // Detect completely unrelated questions
+  const isCompletelyUnrelated = (question) => {
+    const questionLower = question.toLowerCase();
+    
+    const unrelatedTopics = [
+      // Entertainment
+      'dance', 'dancing', 'sing', 'singing', 'music', 'movie', 'film', 'song',
+      'entertainment', 'party', 'celebrity', 'actor', 'actress', 'bollywood',
+      'नृत्य', 'नाच', 'गाना', 'गायन', 'संगीत', 'फिल्म', 'मूवी', 'गीत',
+      'मनोरंजन', 'पार्टी', 'सितारा', 'अभिनेता', 'अभिनेत्री',
+      
+      // Sports
+      'cricket', 'football', 'soccer', 'game', 'sports', 'player', 'team',
+      'match', 'tournament', 'olympics', 'world cup',
+      'क्रिकेट', 'फुटबॉल', 'खेल', 'खिलाड़ी', 'टीम', 'मैच', 'टूर्नामेंट',
+      
+      // Personal/Relationships
+      'love', 'marriage', 'dating', 'relationship', 'girlfriend', 'boyfriend',
+      'romance', 'breakup', 'family', 'personal',
+      'प्यार', 'शादी', 'डेटिंग', 'रिश्ता', 'प्रेमिका', 'प्रेमी',
+      'रोमांस', 'ब्रेकअप', 'परिवार', 'व्यक्तिगत',
+      
+      // Food/Cooking
+      'recipe', 'cooking', 'food', 'restaurant', 'cook', 'meal', 'dish',
+      'खाना', 'पकाना', 'भोजन', 'रेस्तरां', 'व्यंजन', 'भोज',
+      
+      // Shopping/Fashion
+      'shopping', 'fashion', 'clothes', 'dress', 'shoes', 'buy', 'purchase',
+      'खरीदारी', 'फैशन', 'कपड़े', 'पोशाक', 'जूते', 'खरीद', 'क्रय',
+      
+      // Politics/Religion
+      'politics', 'religion', 'god', 'prayer', 'worship', 'government',
+      'राजनीति', 'धर्म', 'भगवान', 'प्रार्थना', 'पूजा', 'सरकार'
+    ];
+
+    return unrelatedTopics.some(topic => questionLower.includes(topic));
+  };
+
   const isSimpleGreeting = (message) => {
-    const greetings = ['hello', 'hi', 'hey', 'hola', 'namaste', 'good morning', 'good afternoon', 'good evening'];
+    const greetings = [
+      'hello', 'hi', 'hey', 'hola', 'namaste', 'good morning', 'good afternoon', 'good evening',
+      'नमस्ते', 'हैलो', 'हेलो', 'नमस्कार', 'सुप्रभात', 'शुभ संध्या'
+    ];
     return greetings.some(greeting => message.toLowerCase().includes(greeting));
   };
 
-  // Get greeting response
-  const getGreetingResponse = (message, language) => {
-    const greetings = {
-      en: "Hello! I'm SafetyAI, your workplace safety assistant. How can I help you with safety protocols, PPE, emergency procedures, or risk assessments today?",
-      hi: "नमस्ते! मैं SafetyAI हूं, आपका कार्यस्थल सुरक्षा सहायक। मैं आज आपकी सुरक्षा प्रोटोकॉल, पीपीई, आपातकालीन प्रक्रियाओं, या जोखिम मूल्यांकन में कैसे मदद कर सकता हूं?",
-      te: "హలో! నేను సేఫ్టీఏఐ, మీ వర్క్ప్లేస్ భద్రత సహాయకుడిని. భద్రతా ప్రోటోకాల్లు, పీపీఈ, ఎమర్జెన్సీ విధానాలు లేదా రిస్క్ అసెస్మెంట్లతో నేను ఈరోజు మీకు ఎలా సహాయపడగలను?",
-      mr: "नमस्कार! मी सेफ्टीएआय आहे, तुमचा कार्यस्थळ सुरक्षा सहाय्यक. सुरक्षा प्रोटोकॉल, पीपीई, आपत्कालीन प्रक्रिया किंवा धोका मूल्यांकनासाठी मी तुम्हाला आज कशी मदत करू शकतो?"
-    };
-    return greetings[language] || greetings.en;
+  const getGreetingResponse = async (language) => {
+    const response = "Hello! I'm SafetyAI. Ask me about workplace safety - PPE, emergency procedures, risk assessments, or safety protocols.";
+    if (language === "en") return response;
+    return await translateText(response, language);
   };
 
-  // Groq API call function
-  const getGroqResponse = async (userMessage, languageName) => {
-    try {
-      const prompt = `As a workplace safety expert, respond to this question in ${languageName}: "${userMessage}". 
-      Provide accurate, practical safety advice following OSHA standards and best practices. 
-      Keep the response professional, helpful, and focused on workplace safety.`;
-      
-      const response = await fetch(GROQ_API_URL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${GROQ_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: GROQ_MODEL,
-          messages: [
-            {
-              role: "user",
-              content: prompt
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 1000
-        })
-      });
+  // Get concise non-safety response
+  const getNonSafetyResponse = async (language) => {
+    const response = "I specialize in workplace safety topics like PPE, emergency procedures, and risk assessments. Please ask about worker safety, equipment, or safety protocols.";
+    if (language === "en") return response;
+    return await translateText(response, language);
+  };
 
-      if (!response.ok) {
-        throw new Error(`Groq API request failed with status ${response.status}`);
+  // Improved Groq API call with strict language enforcement
+  const getGroqResponse = async (userMessage, languageName, languageCode) => {
+    try {
+      const prompt = `As a workplace safety expert, provide a concise response (max 80 words) in ${languageName} to this workplace safety question: "${userMessage}".
+
+CRITICAL LANGUAGE INSTRUCTIONS:
+- You MUST respond in ${languageName} language ONLY
+- Do NOT mix languages or use English
+- Use proper ${languageName} grammar and vocabulary
+- Keep response under 80 words
+- Focus on practical workplace safety advice
+- Provide actionable safety guidance
+- Follow OSHA standards and best practices
+
+Provide direct safety advice in ${languageName}:`;
+
+      if (!GROQ_API_KEY) {
+        throw new Error("Missing Gemini API key.");
       }
 
-      const data = await response.json();
-      return data.choices?.[0]?.message?.content || getEnhancedDynamicResponse(userMessage, currentLanguage, languageName);
+      const payload = {
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 150,
+          topP: 0.8
+        }
+      };
+
+      let lastError = null;
+
+      for (const modelId of GEMINI_MODEL_CANDIDATES) {
+        const targetModel = modelId.trim();
+        if (!targetModel) continue;
+
+        const isGoogleApiKey = GROQ_API_KEY.startsWith("AIza");
+        const requestUrl = `${GROQ_API_URL_BASE}/${targetModel}:generateContent${
+          isGoogleApiKey ? `?key=${GROQ_API_KEY}` : ""
+        }`;
+
+        const headers = { "Content-Type": "application/json" };
+        if (!isGoogleApiKey) headers["Authorization"] = `Bearer ${GROQ_API_KEY}`;
+
+        try {
+          const response = await fetch(requestUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload),
+            mode: "cors"
+          });
+
+          if (!response.ok) {
+            const errorPayload = await response.json().catch(() => null);
+            const apiErrorMessage = errorPayload?.error?.message;
+            const composed = `Gemini request to ${targetModel} failed (${response.status}${
+              apiErrorMessage ? `: ${apiErrorMessage}` : ""
+            })`;
+            lastError = new Error(composed);
+            if (response.status === 404) continue;
+            throw lastError;
+          }
+
+          const data = await response.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          let text = parts
+            .map(p => p.text || (p.inlineData?.data ? atob(p.inlineData.data) : ""))
+            .filter(Boolean)
+            .join("\n");
+
+          if (!text) {
+            lastError = new Error(`Gemini response from ${targetModel} had no text content`);
+            continue;
+          }
+
+          return text.trim();
+        } catch (err) {
+          lastError = err;
+          console.error("Gemini call error", err);
+          continue;
+        }
+      }
+
+      throw lastError || new Error("All Gemini model attempts failed");
     } catch (error) {
       console.error("Groq API error:", error);
-      return getEnhancedDynamicResponse(userMessage, currentLanguage, languageName);
+      return getEnhancedDynamicResponse(userMessage, languageCode);
     }
   };
 
-  // Enhanced dynamic safety responses as fallback
-  const getEnhancedDynamicResponse = (question, language, languageName) => {
+  // Simplified dynamic safety responses - only English, translation API handles the rest
+  const getEnhancedDynamicResponse = async (question, language) => {
     const questionLower = question.toLowerCase().trim();
     
-    // Comprehensive safety topics with specific responses
     const safetyTopics = {
       accident: {
         keywords: ['accident', 'incident', 'injured', 'hurt', 'emergency', 'first aid'],
-        responses: {
-          en: `For workplace accidents: 1. Ensure immediate safety - secure the area 2. Provide first aid if trained 3. Call emergency services if needed 4. Report to supervisor immediately 5. Document the incident 6. Investigate root causes 7. Implement corrective actions. Always prioritize employee safety and follow your organization's emergency response plan.`,
-          hi: `कार्यस्थल दुर्घटनाओं के लिए: 1. तत्काल सुरक्षा सुनिश्चित करें - क्षेत्र सुरक्षित करें 2. यदि प्रशिक्षित हैं तो प्राथमिक चिकित्सा प्रदान करें 3. आवश्यकता होने पर आपातकालीन सेवाओं को कॉल करें 4. तुरंत पर्यवेक्षक को रिपोर्ट करें 5. घटना का दस्तावेजीकरण करें 6. मूल कारणों की जांच करें 7. सुधारात्मक कार्रवाई लागू करें। हमेशा कर्मचारी सुरक्षा को प्राथमिकता दें और अपने संगठन की आपातकालीन प्रतिक्रिया योजना का पालन करें।`,
-          mr: `कार्यस्थळ अपघातांसाठी: 1. तात्काळ सुरक्षा खात्री करा - क्षेत्र सुरक्षित करा 2. प्रशिक्षित असल्यास प्रथमोपचार द्या 3. गरज असल्यास आपत्कालीन सेवांना कॉल करा 4. त्वरित पर्यवेक्षकांना कळवा 5. घटनेचे दस्तऐवजीकरण करा 6. मूळ कारणांची चौकशी करा 7. सुधारात्मक कारवाई लागू करा. नेहमी कर्मचारी सुरक्षेला प्राधान्य द्या आणि आपल्या संस्थेच्या आपत्कालीन प्रतिसाद योजनेचे अनुसरण करा.`,
-          te: `వర్క్ప్లేస్ ప్రమాదాల కోసం: 1. తక్షణ భద్రతను నిర్ధారించండి - ప్రాంతాన్ని సురక్షితం చేయండి 2. శిక్షణ పొందినట్లయితే ఫస్ట్ ఎయిడ్ ఇవ్వండి 3. అవసరమైతే ఎమర్జెన్సీ సేవలను కాల్ చేయండి 4. తక్షణ సూపర్వైజర్కు రిపోర్ట్ చేయండి 5. సంఘటనను డాక్యుమెంట్ చేయండి 6. రూట్ కారణాలను విచారించండి 7. కరెక్టివ్ చర్యలను అమలు చేయండి. ఎల్లప్పుడూ ఉద్యోగి భద్రతకు ప్రాధాన్యత ఇవ్వండి మరియు మీ సంస్థ యొక్క ఎమర్జెన్సీ రెస్పాన్స్ ప్లాన్ను అనుసరించండి.`
-        }
-      },
-      electrical: {
-        keywords: ['electrical', 'short circuit', 'wiring', 'shock', 'voltage', 'circuit', 'cable', 'electric'],
-        responses: {
-          en: `For electrical safety regarding "${question}": 1. De-energize equipment before work 2. Use lockout/tagout procedures 3. Wear appropriate PPE (insulated gloves, safety glasses) 4. Test circuits before touching 5. Keep work areas dry 6. Use proper tools and equipment 7. Maintain safe distances from live parts. Only qualified electricians should perform electrical work.`,
-          hi: `"${question}" के लिए विद्युत सुरक्षा: 1. काम से पहले उपकरणों को डी-एनर्जाइज करें 2. लॉकआउट/टैगआउट प्रक्रियाओं का उपयोग करें 3. उपयुक्त पीपीई पहनें (इंसुलेटेड दस्ताने, सुरक्षा चश्मा) 4. छूने से पहले सर्किट का परीक्षण करें 5. कार्य क्षेत्रों को सूखा रखें 6. उचित उपकरणों का उपयोग करें 7. लाइव पार्ट्स से सुरक्षित दूरी बनाए रखें। केवल योग्य इलेक्ट्रीशियन ही विद्युत कार्य करें।`,
-          mr: `"${question}" साठी विद्युत सुरक्षा: 1. कामापूर्वी उपकरणे डी-एनर्जाइज करा 2. लॉकआउट/टॅगआउट प्रक्रिया वापरा 3. योग्य PPE घाला (इन्सुलेटेड हातमोजे, सुरक्षा चष्मे) 4. स्पर्श करण्यापूर्वी सर्किट चाचणी करा 5. कार्य क्षेत्र कोरडे ठेवा 6. योग्य साधने वापरा 7. लाइव्ह भागांपासून सुरक्षित अंतर राखा. फक्त पात्र इलेक्ट्रिशियननेच विद्युत कार्य करावे.`,
-          te: `"${question}" కోసం ఎలక్ట్రికల్ భద్రత: 1. పనికి ముందు పరికరాలను డీ-ఎనర్జైజ్ చేయండి 2. లాక్అవుట్/ట్యాగ్అవుట్ విధానాలను ఉపయోగించండి 3. తగిన PPE ధరించండి (ఇన్సులేటెడ్ చేతి తొడుగులు, భద్రతా గాజులు) 4. తాకే ముందు సర్క్యూట్లను పరీక్షించండి 5. పని ప్రాంతాలను పొడిగా ఉంచండి 6. సరైన సాధనాలు మరియు పరికరాలను ఉపయోగించండి 7. లైవ్ భాగాల నుండి సురక్షిత దూరం పాటించండి. అర్హత పొందిన ఎలక్ట్రీషియన్లు మాత్రమే ఎలక్ట్రికల్ పనిని చేయాలి.`
-        }
+        response: `For workplace accidents: Secure area, provide first aid if trained, call emergency services, report to supervisor, document incident. Prioritize safety and follow emergency plans.`
       },
       ppe: {
-        keywords: ['ppe', 'equipment', 'protective', 'helmet', 'gloves', 'goggles', 'mask', 'vest', 'boots', 'safety glasses', 'ear protection'],
-        responses: {
-          en: `For workplace safety regarding "${question}": Proper Personal Protective Equipment (PPE) is essential. Always assess specific hazards and select appropriate PPE - including eye protection, hearing protection, respiratory gear, protective clothing, and safety footwear. Ensure proper fit, regular maintenance, and employee training on correct usage. Conduct regular equipment inspections and replace damaged items immediately.`,
-          hi: `"${question}" के लिए कार्यस्थल सुरक्षा: उचित व्यक्तिगत सुरक्षा उपकरण (PPE) आवश्यक है। हमेशा विशिष्ट खतरों का आकलन करें और उपयुक्त PPE चुनें - जिसमें आंखों की सुरक्षा, श्रवण सुरक्षा, श्वसन उपकरण, सुरक्षात्मक कपड़े और सुरक्षा जूते शामिल हैं। उचित फिट, नियमित रखरखाव और सही उपयोग पर कर्मचारी प्रशिक्षण सुनिश्चित करें। नियमित उपकरण निरीक्षण करें और क्षतिग्रस्त वस्तुओं को तुरंत बदलें।`,
-          mr: `"${question}" साठी कार्यस्थळ सुरक्षा: योग्य वैयक्तिक संरक्षण उपकरण (PPE) आवश्यक आहे. नेहमी विशिष्ट धोक्यांचे मूल्यांकन करा आणि योग्य PPE निवडा - यामध्ये डोळ्यांचे संरक्षण, श्रवण संरक्षण, श्वसन उपकरणे, संरक्षक कपडे आणि सुरक्षा पादत्राणे समाविष्ट आहेत. योग्य फिट, नियमित देखभाल आणि योग्य वापरावर कर्मचारी प्रशिक्षणाची खात्री करा. नियमित उपकरण तपासणी करा आणि क्षतिग्रस्त वस्तू त्वरित बदला.`,
-          te: `"${question}" కోసం వర్క్ప్లేస్ భద్రత: సరైన వ్యక్తిగత రక్షణ పరికరాలు (PPE) అత్యవసరం. ఎల్లప్పుడూ నిర్దిష్ట ప్రమాదాలను అంచనా వేసి తగిన PPE ఎంచుకోండి - కళ్ల రక్షణ, వినికిడి రక్షణ, శ్వాసకోశ పరికరాలు, రక్షణ బట్టలు మరియు భద్రతా పాదరక్షలు ఇందులో ఉంటాయి. సరైన ఫిట్, రెగ్యులర్ నిర్వహణ మరియు సరైన ఉపయోగంపై ఉద్యోగి శిక్షణను నిర్ధారించండి. రెగ్యులర్ పరికరాల తనిఖీని నిర్వహించండి మరియు దెబ్బతిన్న వస్తువులను వెంటనే భర్తీ చేయండి.`
-        }
+        keywords: ['ppe', 'equipment', 'protective', 'helmet', 'gloves', 'goggles', 'mask'],
+        response: `PPE essentials: Assess hazards first. Use appropriate protection - eye, hearing, respiratory, clothing, footwear. Ensure proper fit and maintenance. Train employees on correct usage.`
       },
       emergency: {
-        keywords: ['emergency', 'evacuation', 'fire', 'alarm', 'spill', 'accident', 'rescue', 'first aid', 'emergency exit', 'fire drill'],
-        responses: {
-          en: `Regarding emergency procedures for "${question}": Establish clear evacuation routes, designated assembly points, and emergency contacts. Conduct regular drills ensuring all employees know their responsibilities. Maintain emergency equipment like fire extinguishers, first aid kits, and emergency lighting. Immediate reporting and clear communication are vital during emergencies. Develop and practice emergency response plans regularly.`,
-          hi: `"${question}" के लिए आपातकालीन प्रक्रियाओं के संबंध में: स्पष्ट निकासी मार्ग, निर्दिष्ट असेंबली पॉइंट और आपातकालीन संपर्क स्थापित करें। नियमित अभ्यास करें जिससे सभी कर्मचारी अपनी जिम्मेदारियों को जानते हों। अग्निशामक, प्राथमिक चिकित्सा किट और आपातकालीन प्रकाश जैसे आपातकालीन उपकरण बनाए रखें। आपात स्थिति के दौरान तत्काल रिपोर्टिंग और स्पष्ट संचार महत्वपूर्ण है। आपातकालीन प्रतिक्रिया योजनाओं को नियमित रूप से विकसित और अभ्यास करें।`,
-          mr: `"${question}" साठी आपत्कालीन प्रक्रियांसंदर्भात: स्पष्ट निर्गमन मार्ग, नियुक्त संमेलन बिंदू आणि आपत्कालीन संपर्क स्थापित करा. नियमित सराव करा जेणेकरून सर्व कर्मचाऱ्यांना त्यांच्या जबाबदाऱ्यांची माहिती असेल. आग निर्मूलक, प्रथमोपचार किट आणि आपत्कालीन प्रकाश यासारख्या आपत्कालीन उपकरणांचे देखभाल ठेवा. आपत्कालीन परिस्थितीत त्वरित अहवाल आणि स्पष्ट संवाद महत्वाचे आहे. आपत्कालीन प्रतिसाद योजना नियमितपणे विकसित आणि सराव करा.`,
-          te: `"${question}" కోసం ఎమర్జెన్సీ విధానాల గురించి: స్పష్టమైన ఎవ్యాక్యుయేషన్ మార్గాలు, నియమించబడిన అసెంబ్లీ పాయింట్లు మరియు ఎమర్జెన్సీ కాంటాక్ట్లను ఏర్పాటు చేయండి. అన్ని ఉద్యోగులు తమ బాధ్యతలను తెలుసుకున్నారని నిర్ధారించుకుని రెగ్యులర్ డ్రిల్లను నిర్వహించండి. అగ్ని నిరోధకాలు, ఫస్ట్ ఎయిడ్ కిట్లు మరియు ఎమర్జెన్సీ లైటింగ్ వంటి ఎమర్జెన్సీ పరికరాలను నిర్వహించండి. ఎమర్జెన్సీల సమయంలో తక్షణ రిపోర్టింగ్ మరియు స్పష్టమైన కమ్యూనికేషన్ ముఖ్యమైనవి. ఎమర్జెన్సీ రెస్పాన్స్ ప్లాన్లను రెగ్యులర్గా అభివృద్ధి చేయండి మరియు ప్రాక్టీస్ చేయండి.`
-        }
+        keywords: ['emergency', 'evacuation', 'fire', 'alarm', 'spill', 'rescue'],
+        response: `Emergency procedures: Know evacuation routes and assembly points. Maintain emergency equipment. Conduct regular drills. Immediate reporting and clear communication are vital.`
       },
       general: {
-        keywords: ['safety', 'risk', 'hazard', 'prevention', 'compliance', 'inspection', 'audit', 'protocol'],
-        responses: {
-          en: `Regarding workplace safety for "${question}": Conduct comprehensive risk assessments before work activities. Implement appropriate safety controls, use proper equipment, and follow established safety protocols. Maintain clear communication channels and report hazards immediately. Regular safety training, audits, and employee engagement are essential for maintaining a safe work environment. Always prioritize safety in all operations.`,
-          hi: `कार्यस्थल सुरक्षा के संबंध में "${question}": कार्य गतिविधियों से पहले व्यापक जोखिम मूल्यांकन करें। उपयुक्त सुरक्षा नियंत्रण लागू करें, उचित उपकरणों का उपयोग करें और स्थापित सुरक्षा प्रोटोकॉल का पालन करें। स्पष्ट संचार चैनल बनाए रखें और खतरों की तुरंत रिपोर्ट करें। सुरक्षित कार्य वातावरण बनाए रखने के लिए नियमित सुरक्षा प्रशिक्षण, ऑडिट और कर्मचारी भागीदारी आवश्यक है। सभी कार्यों में सुरक्षा को प्राथमिकता दें।`,
-          mr: `कार्यस्थळ सुरक्षेसंदर्भात "${question}": कार्य क्रियाकलापांपूर्वी सर्वसमावेशक धोका मूल्यांकन करा. योग्य सुरक्षा नियंत्रणे लागू करा, योग्य उपकरणे वापरा आणि स्थापित सुरक्षा प्रोटोकॉलचे अनुसरण करा. स्पष्ट संवाद चॅनेल राखा आणि धोक्यांची त्वरित नोंद करा. सुरक्षित कार्य वातावरण राखण्यासाठी नियमित सुरक्षा प्रशिक्षण, ऑडिट आणि कर्मचारी सहभाग आवश्यक आहे. सर्व ऑपरेशन्समध्ये सुरक्षतेला प्राधान्य द्या.`,
-          te: `వర్క్ప్లేస్ భద్రతకు సంబంధించి "${question}": పని కార్యకలాపాలకు ముందు సమగ్ర రిస్క్ అసెస్మెంట్లను నిర్వహించండి. తగిన భద్రతా నియంత్రణలను అమలు చేయండి, సరైన పరికరాలను ఉపయోగించండి మరియు స్థాపించబడిన భద్రతా ప్రోటోకాల్లను పాటించండి. స్పష్టమైన కమ్యూనికేషన్ ఛానెల్లను నిర్వహించండి మరియు ప్రమాదాలను వెంటనే రిపోర్ట్ చేయండి. సురక్షితమైన పని వాతావరణాన్ని నిర్వహించడానికి నియమిత భద్రతా శిక్షణ, ఆడిట్లు మరియు ఉద్యోగి నిశ్చితార్థం అత్యవసరం. అన్ని ఆపరేషన్లలో ఎల్లప్పుడూ భద్రతకు ప్రాధాన్యత ఇవ్వండి.`
-        }
+        keywords: ['safety', 'risk', 'hazard', 'prevention', 'protocol'],
+        response: `Workplace safety: Conduct risk assessments before work. Implement safety controls, use proper equipment, follow protocols. Report hazards immediately. Regular training ensures safe environment.`
       }
     };
 
@@ -170,7 +340,7 @@ export default function SafetyBot() {
 
     Object.entries(safetyTopics).forEach(([topic, data]) => {
       const score = data.keywords.filter(keyword => 
-        questionLower.includes(keyword)
+        questionLower.includes(keyword.toLowerCase())
       ).length;
       
       if (score > maxScore) {
@@ -179,21 +349,28 @@ export default function SafetyBot() {
       }
     });
 
-    // Get response for the selected topic and language
-    const topicResponses = safetyTopics[bestTopic].responses;
-    return topicResponses[language] || topicResponses.en;
+    const response = safetyTopics[bestTopic].response;
+    
+    // Translate if needed
+    if (language === "en") return response;
+    return await translateText(response, language);
   };
 
-  // Main AI response function using Groq API
+  // Main AI response function - BALANCED APPROACH
   const getAIResponse = async (userMessage, language) => {
-    const languageName = getLanguageName(language);
-
     if (isSimpleGreeting(userMessage)) {
-      return getGreetingResponse(userMessage, language);
+      return await getGreetingResponse(language);
     }
 
+    // Check if question is completely unrelated to workplace safety
+    if (isCompletelyUnrelated(userMessage)) {
+      return await getNonSafetyResponse(language);
+    }
+
+    // For safety-related questions, let Gemini handle them directly
     try {
-      const groqResponse = await getGroqResponse(userMessage, languageName);
+      const languageName = getLanguageName(language);
+      const groqResponse = await getGroqResponse(userMessage, languageName, language);
       if (groqResponse && groqResponse.length > 10) {
         return groqResponse;
       }
@@ -201,7 +378,7 @@ export default function SafetyBot() {
       console.error("Groq API error:", error);
     }
 
-    return getEnhancedDynamicResponse(userMessage, language, languageName);
+    return await getEnhancedDynamicResponse(userMessage, language);
   };
 
   // Speech synthesis with avatar
@@ -267,16 +444,6 @@ export default function SafetyBot() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const detectLanguage = (text) => {
-    if (/[\u0900-\u097F]/.test(text)) return "hi";
-    if (/[\u0C00-\u0C7F]/.test(text)) return "te";
-    if (/[\u0B80-\u0BFF]/.test(text)) return "ta";
-    if (/[\u0C80-\u0CFF]/.test(text)) return "kn";
-    if (/[\u0980-\u09FF]/.test(text)) return "bn";
-    if (/[\u0915-\u0945]/.test(text)) return "mr";
-    return "en";
-  };
-
   const checkMicrophonePermission = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -325,6 +492,9 @@ export default function SafetyBot() {
     if (!message.trim()) return;
 
     const detectedLanguage = detectLanguage(message);
+    console.log("Detected language:", detectedLanguage, "for message:", message);
+    console.log("Current language state:", currentLanguage);
+    
     setCurrentLanguage(detectedLanguage);
 
     const userMessage = {
@@ -341,31 +511,15 @@ export default function SafetyBot() {
     setAvatarState("thinking");
 
     try {
-      console.log("Processing message:", message);
+      console.log("Processing message in language:", detectedLanguage);
       const botResponse = await getAIResponse(message, detectedLanguage);
       console.log("Bot response received:", botResponse);
-      
-      let category = "general";
-      const content = botResponse.toLowerCase();
-      if (content.includes("emergency") || content.includes("evacuation") || content.includes("fire")) {
-        category = "emergency";
-        setAvatarExpression("alert");
-      } else if (content.includes("ppe") || content.includes("equipment") || content.includes("protection")) {
-        category = "safety";
-        setAvatarExpression("concerned");
-      } else if (content.includes("training") || content.includes("procedure")) {
-        category = "training";
-        setAvatarExpression("happy");
-      } else {
-        setAvatarExpression("neutral");
-      }
 
       const botMessage = {
         id: (Date.now() + 1).toString(),
         type: "bot",
         content: botResponse,
         timestamp: new Date(),
-        category,
         language: detectedLanguage
       };
 
@@ -383,7 +537,6 @@ export default function SafetyBot() {
         type: "bot",
         content: `I understand you're asking about workplace safety. Please try rephrasing your question in ${getLanguageName(detectedLanguage)}.`,
         timestamp: new Date(),
-        category: "general",
         language: detectedLanguage
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -399,44 +552,20 @@ export default function SafetyBot() {
             <div className={`status-dot ${isAvatarSpeaking ? 'speaking' : isListening ? 'listening' : 'idle'}`}></div>
             {isAvatarSpeaking ? 'Speaking' : isListening ? 'Listening' : 'Ready'}
           </Badge>
-          <Badge variant="secondary" className="api-status">
-            <Shield className="w-3 h-3" />
-            Powered by Groq AI
-          </Badge>
         </div>
       </div>
     );
-  };
-
-  const getCategoryIcon = (category) => {
-    switch (category) {
-      case "safety": return <Shield className="w-3 h-3" />;
-      case "emergency": return <AlertTriangle className="w-3 h-3" />;
-      case "training": return <CheckCircle className="w-3 h-3" />;
-      default: return <Bot className="w-3 h-3" />;
-    }
-  };
-
-  const getCategoryColor = (category) => {
-    switch (category) {
-      case "safety": return "category-safety";
-      case "emergency": return "category-emergency";
-      case "training": return "category-training";
-      default: return "category-general";
-    }
   };
 
   const startNewChat = () => {
     setMessages([{
       id: "1",
       type: "bot",
-      content: "Hello! I'm SafetyAI, your intelligent workplace safety assistant. Ask me anything about workplace safety.",
+      content: "Hello! I'm SafetyAI, your workplace safety assistant. Ask me about PPE, emergency procedures, risk assessments, or safety protocols.",
       timestamp: new Date(),
-      category: "general",
       language: "en"
     }]);
     setAvatarState("idle");
-    setAvatarExpression("neutral");
     stopSpeaking();
   };
 
@@ -502,7 +631,7 @@ export default function SafetyBot() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
- 
+
   return (
     <div className="chatgpt-like-app">
       {/* Sidebar */}
@@ -594,7 +723,7 @@ export default function SafetyBot() {
 
           <div className="safety-tip">
             <Shield className="w-4 h-4" />
-            <p><strong>Ask anything about workplace safety:</strong> PPE, emergency procedures, risk assessments, safety protocols, and more.</p>
+            <p><strong>Ask about workplace safety:</strong> PPE, emergency procedures, risk assessments, safety protocols.</p>
           </div>
         </div>
       </div>
@@ -644,12 +773,6 @@ export default function SafetyBot() {
                       <span className="timestamp">
                         {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      {message.type === "bot" && message.category && (
-                        <span className={`category-badge ${getCategoryColor(message.category)}`}>
-                          {getCategoryIcon(message.category)}
-                          {message.category}
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>
