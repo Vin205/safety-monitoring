@@ -11,12 +11,219 @@ import {
 } from "lucide-react";
 import "./Safety.css";
 
+// Complete translations for all 7 languages
+const translations = {
+  en: {
+    title: "SafetyAI Assistant",
+    subtitle: "Workplace Safety Expert",
+    newChat: "New chat",
+    responseLanguage: "Response Language",
+    voiceControls: "Voice Controls",
+    listening: "Listening...",
+    stopListening: "Stop Listening",
+    startVoiceInput: "Start Voice Input",
+    stopSpeaking: "Stop Speaking",
+    askAbout: "Ask about workplace safety",
+    placeholder: "Ask any workplace safety question...",
+    analyzing: "Analyzing your safety question...",
+    online: "Online",
+    busy: "Busy",
+    speaking: "Speaking",
+    ready: "Ready",
+    workplaceSafety: "PPE, emergency procedures, risk assessments, safety protocols.",
+    safetyTip: "Ask about workplace safety:",
+    disclaimer: "Ask me anything about workplace safety for expert guidance.",
+    microphoneAccess: "Microphone access is blocked. Please allow microphone permissions.",
+    noSpeech: "No speech detected. Please speak clearly after clicking the microphone.",
+    permissionDenied: "Microphone permission denied. Please allow microphone access.",
+    voiceError: "Voice input error. Please try again.",
+    notSupported: "Speech recognition not supported. Use Chrome or Edge for best experience.",
+    initialMessage: "Hello! I'm SafetyAI, your workplace safety assistant. I can help with safety protocols, PPE, emergency procedures, and risk assessments in multiple languages.",
+    greetingResponse: "Hello! I'm SafetyAI. Ask me about workplace safety - PPE, emergency procedures, risk assessments, or safety protocols.",
+    nonSafetyResponse: "I specialize in workplace safety topics like PPE, emergency procedures, and risk assessments. Please ask about worker safety, equipment, or safety protocols."
+  },
+  hi: {
+    title: "सुरक्षाAI सहायक",
+    subtitle: "कार्यस्थल सुरक्षा विशेषज्ञ",
+    newChat: "नई चैट",
+    responseLanguage: "प्रतिक्रिया भाषा",
+    voiceControls: "आवाज़ नियंत्रण",
+    listening: "सुन रहा हूं...",
+    stopListening: "सुनना बंद करें",
+    startVoiceInput: "वॉइस इनपुट शुरू करें",
+    stopSpeaking: "बोलना बंद करें",
+    askAbout: "कार्यस्थल सुरक्षा के बारे में पूछें",
+    placeholder: "कोई कार्यस्थल सुरक्षा प्रश्न पूछें...",
+    analyzing: "आपका सुरक्षा प्रश्न विश्लेषण किया जा रहा है...",
+    online: "ऑनलाइन",
+    busy: "व्यस्त",
+    speaking: "बोल रहा है",
+    ready: "तैयार",
+    workplaceSafety: "PPE, आपातकालीन प्रक्रियाएं, जोखिम आकलन, सुरक्षा प्रोटोकॉल।",
+    safetyTip: "कार्यस्थल सुरक्षा के बारे में पूछें:",
+    disclaimer: "विशेषज्ञ मार्गदर्शन के लिए कार्यस्थल सुरक्षा के बारे में कुछ भी पूछें।",
+    microphoneAccess: "माइक्रोफोन एक्सेस अवरुद्ध है। कृपया माइक्रोफोन अनुमतियाँ दें।",
+    noSpeech: "कोई भाषण का पता नहीं चला। कृपया माइक्रोफोन पर क्लिक करने के बाद स्पष्ट बोलें।",
+    permissionDenied: "माइक्रोफोन अनुमति अस्वीकृत। कृपया माइक्रोफोन एक्सेस की अनुमति दें।",
+    voiceError: "वॉइस इनपुट त्रुटि। कृपया पुनः प्रयास करें।",
+    notSupported: "स्पीच रिकग्निशन समर्थित नहीं है। बेहतर अनुभव के लिए क्रोम या एज का उपयोग करें।",
+    initialMessage: "नमस्ते! मैं SafetyAI हूं, आपका कार्यस्थल सुरक्षा सहायक। मैं कई भाषाओं में सुरक्षा प्रोटोकॉल, PPE, आपातकालीन प्रक्रियाओं और जोखिम आकलन में मदद कर सकता हूं।",
+    greetingResponse: "नमस्ते! मैं SafetyAI हूं। मुझसे कार्यस्थल सुरक्षा - PPE, आपातकालीन प्रक्रियाएं, जोखिम आकलन, या सुरक्षा प्रोटोकॉल के बारे में पूछें।",
+    nonSafetyResponse: "मैं कार्यस्थल सुरक्षा विषयों जैसे PPE, आपातकालीन प्रक्रियाओं और जोखिम आकलन में विशेषज्ञ हूं। कृपया श्रमिक सुरक्षा, उपकरण, या सुरक्षा प्रोटोकॉल के बारे में पूछें।"
+  },
+  te: {
+    title: "సేఫ్టీAI అసిస్టెంట్",
+    subtitle: "వర్క్ప్లేస్ సేఫ్టీ నిపుణుడు",
+    newChat: "కొత్త చాట్",
+    responseLanguage: "ప్రతిస్పందన భాష",
+    voiceControls: "వాయిస్ నియంత్రణలు",
+    listening: "వినడం...",
+    stopListening: "వినడం ఆపండి",
+    startVoiceInput: "వాయిస్ ఇన్పుట్ ప్రారంభించండి",
+    stopSpeaking: "మాట్లాడడం ఆపండి",
+    askAbout: "వర్క్ప్లేస్ సేఫ్టీ గురించి అడగండి",
+    placeholder: "ఏదైనా వర్క్ప్లేస్ సేఫ్టీ ప్రశ్నను అడగండి...",
+    analyzing: "మీ సేఫ్టీ ప్రశ్నను విశ్లేషిస్తున్నాము...",
+    online: "ఆన్లైన్",
+    busy: "బిజీగా",
+    speaking: "మాట్లాడుతోంది",
+    ready: "సిద్ధంగా",
+    workplaceSafety: "PPE, ఎమర్జెన్సీ విధానాలు, రిస్క్ అసెస్మెంట్స్, సేఫ్టీ ప్రోటోకాల్స్.",
+    safetyTip: "వర్క్ప్లేస్ సేఫ్టీ గురించి అడగండి:",
+    disclaimer: "నిపుణుని మార్గదర్శకత్వం కోసం వర్క్ప్లేస్ సేఫ్టీ గురించి ఏదైనా అడగండి.",
+    microphoneAccess: "మైక్రోఫోన్ యాక్సెస్ బ్లాక్ చేయబడింది. దయచేసి మైక్రోఫోన్ అనుమతులను అనుమతించండి.",
+    noSpeech: "స్పీచ్ గుర్తించబడలేదు. దయచేసి మైక్రోఫోన్పై క్లిక్ చేసిన తర్వాత స్పష్టంగా మాట్లాడండి.",
+    permissionDenied: "మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. దయచేసి మైక్రోఫోన్ యాక్సెస్ను అనుమతించండి.",
+    voiceError: "వాయిస్ ఇన్పుట్ ఎర్రర్. దయచేసి మళ్లీ ప్రయత్నించండి.",
+    notSupported: "స్పీచ్ రికగ్నిషన్ సపోర్ట్ చేయబడదు. మెరుగైన అనుభవం కోసం Chrome లేదా Edge ఉపయోగించండి.",
+    initialMessage: "హలో! నేను సేఫ్టీAI, మీ వర్క్ప్లేస్ సేఫ్టీ అసిస్టెంట్. నేను బహుళ భాషల్లో సేఫ్టీ ప్రోటోకాల్స్, PPE, ఎమర్జెన్సీ విధానాలు మరియు రిస్క్ అసెస్మెంట్లలో సహాయపడగలను.",
+    greetingResponse: "హలో! నేను సేఫ్టీAI. నాతో వర్క్ప్లేస్ సేఫ్టీ - PPE, ఎమర్జెన్సీ విధానాలు, రిస్క్ అసెస్మెంట్లు, లేదా సేఫ్టీ ప్రోటోకాల్స్ గురించి అడగండి.",
+    nonSafetyResponse: "నేను PPE, ఎమర్జెన్సీ విధానాలు మరియు రిస్క్ అసెస్మెంట్లు వంటి వర్క్ప్లేస్ సేఫ్టీ విషయాలపై నిపుణుడిని. దయచేసి వర్కర్ సేఫ్టీ, ఉపకరణాలు లేదా సేఫ్టీ ప్రోటోకాల్స్ గురించి అడగండి."
+  },
+  ta: {
+    title: "பாதுகாப்புAI உதவியாளர்",
+    subtitle: "பணியிட பாதுகாப்பு நிபுணர்",
+    newChat: "புதிய அரட்டை",
+    responseLanguage: "பதில் மொழி",
+    voiceControls: "குரல் கட்டுப்பாடுகள்",
+    listening: "கேட்கிறது...",
+    stopListening: "கேட்பதை நிறுத்து",
+    startVoiceInput: "குரல் உள்ளீட்டை தொடங்கவும்",
+    stopSpeaking: "பேசுவதை நிறுத்து",
+    askAbout: "பணியிட பாதுகாப்பைப் பற்றிக் கேளுங்கள்",
+    placeholder: "எந்தவொரு பணியிட பாதுகாப்பு கேள்வியையும் கேளுங்கள்...",
+    analyzing: "உங்கள் பாதுகாப்பு கேள்வியை பகுப்பாய்வு செய்கிறோம்...",
+    online: "ஆன்லைன்",
+    busy: "பிஸியாக",
+    speaking: "பேசுகிறது",
+    ready: "தயார்",
+    workplaceSafety: "PPE, அவசர நடைமுறைகள், ஆபத்து மதிப்பீடுகள், பாதுகாப்பு நெறிமுறைகள்.",
+    safetyTip: "பணியிட பாதுகாப்பைப் பற்றிக் கேளுங்கள்:",
+    disclaimer: "நிபுணர் வழிகாட்டுதலுக்கு பணியிட பாதுகாப்பைப் பற்றி எதையும் என்னிடம் கேளுங்கள்.",
+    microphoneAccess: "மைக்ரோஃபோன் அணுகல் தடுக்கப்பட்டது. தயவுசெய்து மைக்ரோஃபோன் அனுமதிகளை அனுமதிக்கவும்.",
+    noSpeech: "பேச்சு கண்டறியப்படவில்லை. மைக்ரோஃபோனைக் கிளிக் செய்த பிறகு தெளிவாகப் பேசவும்.",
+    permissionDenied: "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது. தயவுசெய்து மைக்ரோஃபோன் அணுகலை அனுமதிக்கவும்.",
+    voiceError: "குரல் உள்ளீடு பிழை. தயவு செய்து மீண்டும் முயற்சிக்கவும்.",
+    notSupported: "பேச்சு அங்கீகாரம் ஆதரிக்கப்படவில்லை. சிறந்த அனுபவத்திற்கு Chrome அல்லது Edge பயன்படுத்தவும்.",
+    initialMessage: "வணக்கம்! நான் SafetyAI, உங்கள் பணியிட பாதுகாப்பு உதவியாளர். பல மொழிகளில் பாதுகாப்பு நெறிமுறைகள், PPE, அவசர நடைமுறைகள் மற்றும் ஆபத்து மதிப்பீடுகளில் நான் உதவ முடியும்.",
+    greetingResponse: "வணக்கம்! நான் SafetyAI. பணியிட பாதுகாப்பு - PPE, அவசர நடைமுறைகள், ஆபத்து மதிப்பீடுகள் அல்லது பாதுகாப்பு நெறிமுறைகள் பற்றி என்னிடம் கேளுங்கள்.",
+    nonSafetyResponse: "PPE, அவசர நடைமுறைகள் மற்றும் ஆபத்து மதிப்பீடுகள் போன்ற பணியிட பாதுகாப்பு தலைப்புகளில் நான் நிபுணத்துவம் பெற்றவன். தயவுசெய்து தொழிலாளர் பாதுகாப்பு, உபகரணங்கள் அல்லது பாதுகாப்பு நெறிமுறைகள் பற்றி கேளுங்கள்."
+  },
+  kn: {
+    title: "ಸುರಕ್ಷತೆAI ಸಹಾಯಕ",
+    subtitle: "ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತಾ ತಜ್ಞ",
+    newChat: "ಹೊಸ ಚಾಟ್",
+    responseLanguage: "ಪ್ರತಿಕ್ರಿಯೆ ಭಾಷೆ",
+    voiceControls: "ಧ್ವನಿ ನಿಯಂತ್ರಣಗಳು",
+    listening: "ಕೇಳುತ್ತಿದೆ...",
+    stopListening: "ಕೇಳುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
+    startVoiceInput: "ಧ್ವನಿ ಇನ್ಪುಟ್ ಪ್ರಾರಂಭಿಸಿ",
+    stopSpeaking: "ಮಾತನಾಡುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
+    askAbout: "ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತೆಯ ಬಗ್ಗೆ ಕೇಳಿ",
+    placeholder: "ಯಾವುದೇ ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತಾ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ...",
+    analyzing: "ನಿಮ್ಮ ಸುರಕ್ಷತಾ ಪ್ರಶ್ನೆಯನ್ನು ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...",
+    online: "ಆನ್‌ಲೈನ್",
+    busy: "ಬಿಜಿ",
+    speaking: "ಮಾತನಾಡುತ್ತಿದೆ",
+    ready: "ಸಿದ್ಧ",
+    workplaceSafety: "PPE, ತುರ್ತು ವಿಧಾನಗಳು, ಅಪಾಯ ಮೌಲ್ಯಮಾಪನಗಳು, ಸುರಕ್ಷತಾ ಪ್ರೋಟೋಕಾಲ್ಗಳು.",
+    safetyTip: "ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತೆಯ ಬಗ್ಗೆ ಕೇಳಿ:",
+    disclaimer: "ತಜ್ಞ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತೆಯ ಬಗ್ಗೆ ಏನಾದರೂ ಕೇಳಿ.",
+    microphoneAccess: "ಮೈಕ್ರೋಫೋನ್ ಪ್ರವೇಶ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿಗಳನ್ನು ಅನುಮತಿಸಿ.",
+    noSpeech: "ಭಾಷಣ ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೈಕ್ರೋಫೋನ್ ಕ್ಲಿಕ್ ಮಾಡಿದ ನಂತರ ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ.",
+    permissionDenied: "ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಮೈಕ್ರೋಫೋನ್ ಪ್ರವೇಶವನ್ನು ಅನುಮತಿಸಿ.",
+    voiceError: "ಧ್ವನಿ ಇನ್ಪುಟ್ ದೋಷ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    notSupported: "ಭಾಷಣ ಗುರುತಿಸುವಿಕೆ ಬೆಂಬಲಿಸಲಾಗುವುದಿಲ್ಲ. ಉತ್ತಮ ಅನುಭವಕ್ಕಾಗಿ Chrome ಅಥವಾ Edge ಬಳಸಿ.",
+    initialMessage: "ನಮಸ್ಕಾರ! ನಾನು SafetyAI, ನಿಮ್ಮ ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತಾ ಸಹಾಯಕ. ನಾನು ಬಹುಭಾಷೆಗಳಲ್ಲಿ ಸುರಕ್ಷತಾ ಪ್ರೋಟೋಕಾಲ್ಗಳು, PPE, ತುರ್ತು ವಿಧಾನಗಳು ಮತ್ತು ಅಪಾಯ ಮೌಲ್ಯಮಾಪನಗಳಲ್ಲಿ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ.",
+    greetingResponse: "ನಮಸ್ಕಾರ! ನಾನು SafetyAI. ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತೆ - PPE, ತುರ್ತು ವಿಧಾನಗಳು, ಅಪಾಯ ಮೌಲ್ಯಮಾಪನಗಳು, ಅಥವಾ ಸುರಕ್ಷತಾ ಪ್ರೋಟೋಕಾಲ್ಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಿ.",
+    nonSafetyResponse: "ನಾನು PPE, ತುರ್ತು ವಿಧಾನಗಳು ಮತ್ತು ಅಪಾಯ ಮೌಲ್ಯಮಾಪನಗಳಂತಹ ಕಾರ್ಯಸ್ಥಳ ಸುರಕ್ಷತಾ ವಿಷಯಗಳಲ್ಲಿ ನಿಪುಣನಾಗಿದ್ದೇನೆ. ದಯವಿಟ್ಟು ಕಾರ್ಮಿಕ ಸುರಕ್ಷತೆ, ಉಪಕರಣಗಳು ಅಥವಾ ಸುರಕ್ಷತಾ ಪ್ರೋಟೋಕಾಲ್ಗಳ ಬಗ್ಗೆ ಕೇಳಿ."
+  },
+  mr: {
+    title: "सुरक्षाAI सहाय्यक",
+    subtitle: "कार्यस्थळ सुरक्षा तज्ज्ञ",
+    newChat: "नवीन संभाषण",
+    responseLanguage: "प्रतिसाद भाषा",
+    voiceControls: "व्हॉइस नियंत्रणे",
+    listening: "ऐकत आहे...",
+    stopListening: "ऐकणे थांबवा",
+    startVoiceInput: "व्हॉइस इनपुट सुरू करा",
+    stopSpeaking: "बोलणे थांबवा",
+    askAbout: "कार्यस्थळ सुरक्षेबद्दल विचारा",
+    placeholder: "कोणताही कार्यस्थळ सुरक्षा प्रश्न विचारा...",
+    analyzing: "तुमचा सुरक्षा प्रश्न विश्लेषित केला जात आहे...",
+    online: "ऑनलाइन",
+    busy: "व्यस्त",
+    speaking: "बोलत आहे",
+    ready: "तयार",
+    workplaceSafety: "PPE, आणीबाणी प्रक्रिया, धोका मूल्यांकन, सुरक्षा प्रोटोकॉल.",
+    safetyTip: "कार्यस्थळ सुरक्षेबद्दल विचारा:",
+    disclaimer: "तज्ज्ञ मार्गदर्शनासाठी कार्यस्थळ सुरक्षेबद्दल काहीही विचारा.",
+    microphoneAccess: "मायक्रोफोन प्रवेश अवरोधित केला आहे. कृपया मायक्रोफोन परवानग्या द्या.",
+    noSpeech: "कोणतेही भाषण आढळले नाही. कृपया मायक्रोफोन वर क्लिक केल्यानंतर स्पष्ट बोला.",
+    permissionDenied: "मायक्रोफोन परवानगी नाकारली. कृपया मायक्रोफोन प्रवेश परवानगी द्या.",
+    voiceError: "व्हॉइस इनपुट त्रुटी. कृपया पुन्हा प्रयत्न करा.",
+    notSupported: "स्पीच ओळख समर्थित नाही. चांगल्या अनुभवासाठी Chrome किंवा Edge वापरा.",
+    initialMessage: "नमस्कार! मी SafetyAI, तुमचा कार्यस्थळ सुरक्षा सहाय्यक. मी अनेक भाषांमध्ये सुरक्षा प्रोटोकॉल, PPE, आणीबाणी प्रक्रिया आणि धोका मूल्यांकनांमध्ये मदत करू शकतो.",
+    greetingResponse: "नमस्कार! मी SafetyAI. कार्यस्थळ सुरक्षा - PPE, आणीबाणी प्रक्रिया, धोका मूल्यांकने, किंवा सुरक्षा प्रोटोकॉल बद्दल मला विचारा.",
+    nonSafetyResponse: "मी PPE, आणीबाणी प्रक्रिया आणि धोका मूल्यांकन यांसारख्या कार्यस्थळ सुरक्षा विषयांमध्ये तज्ज्ञ आहे. कृपया कामगार सुरक्षा, उपकरणे किंवा सुरक्षा प्रोटोकॉल बद्दल विचारा."
+  },
+  bn: {
+    title: "সেফটিAI অ্যাসিস্ট্যান্ট",
+    subtitle: "কর্মক্ষেত্র নিরাপত্তা বিশেষজ্ঞ",
+    newChat: "নতুন চ্যাট",
+    responseLanguage: "প্রতিক্রিয়া ভাষা",
+    voiceControls: "ভয়েস কন্ট্রোল",
+    listening: "শুনছি...",
+    stopListening: "শোনা বন্ধ করুন",
+    startVoiceInput: "ভয়েস ইনপুট শুরু করুন",
+    stopSpeaking: "বক্তৃতা বন্ধ করুন",
+    askAbout: "কর্মক্ষেত্রের নিরাপত্তা সম্পর্কে জিজ্ঞাসা করুন",
+    placeholder: "কোনো কর্মক্ষেত্র নিরাপত্তা প্রশ্ন জিজ্ঞাসা করুন...",
+    analyzing: "আপনার নিরাপত্তা প্রশ্ন বিশ্লেষণ করা হচ্ছে...",
+    online: "অনলাইন",
+    busy: "ব্যস্ত",
+    speaking: "বক্তৃতা দিচ্ছে",
+    ready: "প্রস্তুত",
+    workplaceSafety: "PPE, জরুরী পদ্ধতি, ঝুঁকি মূল্যায়ন, নিরাপত্তা প্রোটোকল।",
+    safetyTip: "কর্মক্ষেত্রের নিরাপত্তা সম্পর্কে জিজ্ঞাসা করুন:",
+    disclaimer: "বিশেষজ্ঞ নির্দেশনার জন্য কর্মক্ষেত্রের নিরাপত্তা সম্পর্কে আমাকে কিছু জিজ্ঞাসা করুন।",
+    microphoneAccess: "মাইক্রোফোন অ্যাক্সেস ব্লক করা আছে। দয়া করে মাইক্রোফোন অনুমতি দিন।",
+    noSpeech: "কোনো বক্তৃতা শনাক্ত করা যায়নি। দয়া করে মাইক্রোফোন ক্লিক করার পর স্পষ্টভাবে কথা বলুন।",
+    permissionDenied: "মাইক্রোফোন অনুমতি অস্বীকৃত। দয়া করে মাইক্রোফোন অ্যাক্সেস অনুমতি দিন।",
+    voiceError: "ভয়েস ইনপুট ত্রুটি। দয়া করে আবার চেষ্টা করুন।",
+    notSupported: "স্পিচ রিকগনিশন সমর্থিত নয়।更好的体验的 Chrome বা Edge ব্যবহার করুন।",
+    initialMessage: "হ্যালো! আমি SafetyAI, আপনার কর্মক্ষেত্র নিরাপত্তা সহকারী। আমি একাধিক ভাষায় নিরাপত্তা প্রোটোকল, PPE, জরুরী পদ্ধতি এবং ঝুঁকি মূল্যায়নে সাহায্য করতে পারি।",
+    greetingResponse: "হ্যালো! আমি SafetyAI। আমাকে কর্মক্ষেত্রের নিরাপত্তা সম্পর্কে জিজ্ঞাসা করুন - PPE, জরুরী পদ্ধতি, ঝুঁকি মূল্যায়ন, বা নিরাপত্তা প্রোটোকল।",
+    nonSafetyResponse: "আমি PPE, জরুরী পদ্ধতি এবং ঝুঁকি মূল্যায়নের মতো কর্মক্ষেত্র নিরাপত্তা বিষয়ে বিশেষজ্ঞ। দয়া করে কর্মী নিরাপত্তা, সরঞ্জাম, বা নিরাপত্তা প্রোটোকল সম্পর্কে জিজ্ঞাসা করুন।"
+  }
+};
+
 export default function SafetyBot() {
   const [messages, setMessages] = useState([
     {
       id: "1",
       type: "bot",
-      content: "Hello! I'm SafetyAI, your workplace safety assistant. I can help with safety protocols, PPE, emergency procedures, and risk assessments in multiple languages.",
+      content: translations.en.initialMessage,
       timestamp: new Date(),
       language: "en"
     },
@@ -33,6 +240,11 @@ export default function SafetyBot() {
 
   const [avatarState, setAvatarState] = useState("idle");
   const [isAvatarSpeaking, setIsAvatarSpeaking] = useState(false);
+
+  // Translation helper function
+  const t = (key) => {
+    return translations[currentLanguage]?.[key] || translations.en[key] || key;
+  };
 
   // Translation function with proper environment variable
   const translateText = async (text, targetLang) => {
@@ -210,14 +422,14 @@ export default function SafetyBot() {
   };
 
   const getGreetingResponse = async (language) => {
-    const response = "Hello! I'm SafetyAI. Ask me about workplace safety - PPE, emergency procedures, risk assessments, or safety protocols.";
+    const response = t('greetingResponse');
     if (language === "en") return response;
     return await translateText(response, language);
   };
 
   // Get concise non-safety response
   const getNonSafetyResponse = async (language) => {
-    const response = "I specialize in workplace safety topics like PPE, emergency procedures, and risk assessments. Please ask about worker safety, equipment, or safety protocols.";
+    const response = t('nonSafetyResponse');
     if (language === "en") return response;
     return await translateText(response, language);
   };
@@ -382,54 +594,54 @@ Provide direct safety advice in ${languageName}:`;
   };
 
   // Speech synthesis with avatar
-  const speakWithAvatar = (text, language) => {
-    if (typeof window === "undefined" || !window.speechSynthesis) {
-      console.warn("Speech synthesis not supported");
-      return;
-    }
+const speakWithAvatar = (text, language) => {
+  if (typeof window === "undefined" || !window.speechSynthesis) {
+    console.warn("Speech synthesis not supported");
+    return;
+  }
 
-    window.speechSynthesis.cancel();
+  window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    const languageMap = {
-      en: "en-US", hi: "hi-IN", te: "te-IN", ta: "ta-IN", 
-      kn: "kn-IN", mr: "mr-IN", bn: "bn-IN"
-    };
-
-    utterance.lang = languageMap[language] || "en-US";
-    utterance.rate = 0.9;
-    utterance.pitch = 1.0;
-
-    const voices = window.speechSynthesis.getVoices();
-    const targetLang = languageMap[language] || "en-US";
-    const selectedVoice = voices.find(voice => 
-      voice.lang.startsWith(targetLang.split('-')[0])
-    );
-
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
-    }
-
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setIsAvatarSpeaking(true);
-      setAvatarState("speaking");
-    };
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setIsAvatarSpeaking(false);
-      setAvatarState("idle");
-    };
-
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setIsAvatarSpeaking(false);
-      setAvatarState("idle");
-    };
-
-    window.speechSynthesis.speak(utterance);
+  const utterance = new SpeechSynthesisUtterance(text);
+  const languageMap = {
+    en: "en-US", hi: "hi-IN", te: "te-IN", ta: "ta-IN", 
+    kn: "kn-IN", mr: "mr-IN", bn: "bn-IN"
   };
+
+  utterance.lang = languageMap[language] || "en-US";
+  utterance.rate = 0.9;
+  utterance.pitch = 1.0;
+
+  const voices = window.speechSynthesis.getVoices();
+  const targetLang = languageMap[language] || "en-US";
+  const selectedVoice = voices.find(voice => 
+    voice.lang.startsWith(targetLang.split('-')[0])
+  );
+
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
+
+  utterance.onstart = () => {
+    setIsSpeaking(true);
+    setIsAvatarSpeaking(true);
+    setAvatarState("speaking");
+  };
+
+  utterance.onend = () => {
+    setIsSpeaking(false);
+    setIsAvatarSpeaking(false);
+    setAvatarState("idle");
+  };
+
+  utterance.onerror = () => {
+    setIsSpeaking(false);
+    setIsAvatarSpeaking(false);
+    setAvatarState("idle");
+  };
+
+  window.speechSynthesis.speak(utterance);
+};
 
   const stopSpeaking = () => {
     if (typeof window !== "undefined" && window.speechSynthesis) {
@@ -450,14 +662,14 @@ Provide direct safety advice in ${languageName}:`;
       stream.getTracks().forEach(track => track.stop());
       return true;
     } catch (error) {
-      setSpeechError("Microphone access is blocked. Please allow microphone permissions.");
+      setSpeechError(t('microphoneAccess'));
       return false;
     }
   };
 
   const toggleSpeechRecognition = async () => {
     if (!recognitionRef.current) {
-      setSpeechError("Speech recognition not available");
+      setSpeechError(t('notSupported'));
       return;
     }
 
@@ -483,7 +695,7 @@ Provide direct safety advice in ${languageName}:`;
         setAvatarState("listening");
       } catch (error) {
         console.error("Recognition start error:", error);
-        setSpeechError("Could not start microphone. Please try again.");
+        setSpeechError(t('voiceError'));
       }
     }
   };
@@ -544,26 +756,29 @@ Provide direct safety advice in ${languageName}:`;
   };
 
   const HumanAvatar = () => {
-    return (
-      <div className="avatar-section">
-        <VideoAvatar isSpeaking={isAvatarSpeaking} />
-        <div className="avatar-status">
-          <Badge variant="secondary" className="status-badge">
-            <div className={`status-dot ${isAvatarSpeaking ? 'speaking' : isListening ? 'listening' : 'idle'}`}></div>
-            {isAvatarSpeaking ? 'Speaking' : isListening ? 'Listening' : 'Ready'}
-          </Badge>
-        </div>
+  return (
+    <div className="avatar-section">
+      <VideoAvatar 
+        isSpeaking={isAvatarSpeaking} 
+        currentLanguage={currentLanguage}  // Add this prop
+      />
+      <div className="avatar-status">
+        <Badge variant="secondary" className="status-badge">
+          <div className={`status-dot ${isAvatarSpeaking ? 'speaking' : isListening ? 'listening' : 'idle'}`}></div>
+          {isAvatarSpeaking ? t('speaking') : isListening ? t('listening') : t('ready')}
+        </Badge>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   const startNewChat = () => {
     setMessages([{
       id: "1",
       type: "bot",
-      content: "Hello! I'm SafetyAI, your workplace safety assistant. Ask me about PPE, emergency procedures, risk assessments, or safety protocols.",
+      content: t('initialMessage'),
       timestamp: new Date(),
-      language: "en"
+      language: currentLanguage
     }]);
     setAvatarState("idle");
     stopSpeaking();
@@ -574,7 +789,7 @@ Provide direct safety advice in ${languageName}:`;
     if (typeof window === "undefined") return;
 
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      setSpeechError("Speech recognition not supported. Use Chrome or Edge for best experience.");
+      setSpeechError(t('notSupported'));
       return;
     }
 
@@ -603,11 +818,11 @@ Provide direct safety advice in ${languageName}:`;
       console.error("Speech recognition error:", event.error);
       
       if (event.error === 'no-speech') {
-        setSpeechError("No speech detected. Please speak clearly after clicking the microphone.");
+        setSpeechError(t('noSpeech'));
       } else if (event.error === 'not-allowed') {
-        setSpeechError("Microphone permission denied. Please allow microphone access.");
+        setSpeechError(t('permissionDenied'));
       } else {
-        setSpeechError(`Voice input error: ${event.error}. Please try again.`);
+        setSpeechError(`${t('voiceError')}: ${event.error}`);
       }
       setIsListening(false);
       setAvatarState("idle");
@@ -626,7 +841,7 @@ Provide direct safety advice in ${languageName}:`;
         } catch (e) {}
       }
     };
-  }, []);
+  }, [currentLanguage]);
 
   useEffect(() => {
     scrollToBottom();
@@ -639,7 +854,7 @@ Provide direct safety advice in ${languageName}:`;
         <div className="sidebar-header">
           <Button onClick={startNewChat} className="new-chat-btn">
             <Plus className="w-4 h-4" />
-            New chat
+            {t('newChat')}
           </Button>
         </div>
         
@@ -649,7 +864,7 @@ Provide direct safety advice in ${languageName}:`;
           <div className="language-section">
             <label className="section-label">
               <Languages className="w-4 h-4" />
-              Response Language
+              {t('responseLanguage')}
             </label>
             <select 
               value={currentLanguage} 
@@ -667,11 +882,11 @@ Provide direct safety advice in ${languageName}:`;
           <div className="voice-section">
             <label className="section-label">
               <Mic className="w-4 h-4" />
-              Voice Controls
+              {t('voiceControls')}
               {isListening && (
                 <span className="listening-indicator">
                   <div className="pulse-animation"></div>
-                  Listening...
+                  {t('listening')}
                 </span>
               )}
             </label>
@@ -685,12 +900,12 @@ Provide direct safety advice in ${languageName}:`;
                 {isListening ? (
                   <>
                     <MicOff className="w-4 h-4" />
-                    Stop Listening
+                    {t('stopListening')}
                   </>
                 ) : (
                   <>
                     <Mic className="w-4 h-4" />
-                    Start Voice Input
+                    {t('startVoiceInput')}
                   </>
                 )}
               </Button>
@@ -701,7 +916,7 @@ Provide direct safety advice in ${languageName}:`;
                 disabled={!isSpeaking}
               >
                 <VolumeX className="w-4 h-4" />
-                Stop Speaking
+                {t('stopSpeaking')}
               </Button>
             </div>
             
@@ -723,7 +938,7 @@ Provide direct safety advice in ${languageName}:`;
 
           <div className="safety-tip">
             <Shield className="w-4 h-4" />
-            <p><strong>Ask about workplace safety:</strong> PPE, emergency procedures, risk assessments, safety protocols.</p>
+            <p><strong>{t('safetyTip')}</strong> {t('workplaceSafety')}</p>
           </div>
         </div>
       </div>
@@ -740,14 +955,14 @@ Provide direct safety advice in ${languageName}:`;
               </Avatar>
             </div>
             <div>
-              <h1>SafetyAI Assistant</h1>
-              <p>Workplace Safety Expert • {getLanguageName(currentLanguage)}</p>
+              <h1>{t('title')}</h1>
+              <p>{t('subtitle')} • {getLanguageName(currentLanguage)}</p>
             </div>
           </div>
           <div className="header-right">
             <Badge variant="secondary" className="online-badge">
               <div className={`online-dot ${avatarState === 'idle' ? 'online' : 'busy'}`}></div>
-              {avatarState === 'idle' ? 'Online' : 'Busy'}
+              {avatarState === 'idle' ? t('online') : t('busy')}
             </Badge>
           </div>
         </header>
@@ -795,7 +1010,7 @@ Provide direct safety advice in ${languageName}:`;
                       <div className="dot"></div>
                       <div className="dot"></div>
                     </div>
-                    <span>Analyzing your safety question...</span>
+                    <span>{t('analyzing')}</span>
                   </div>
                 </div>
               </div>
@@ -810,7 +1025,7 @@ Provide direct safety advice in ${languageName}:`;
               <Input
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={`Ask any workplace safety question in ${getLanguageName(currentLanguage)}...`}
+                placeholder={`${t('placeholder')} ${getLanguageName(currentLanguage)}...`}
                 onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                 className="message-input"
               />
@@ -836,7 +1051,7 @@ Provide direct safety advice in ${languageName}:`;
             <div className="input-footer">
               <p className="disclaimer">
                 <Shield className="w-3 h-3 inline mr-1" />
-                Ask me anything about workplace safety for expert guidance.
+                {t('disclaimer')}
               </p>
             </div>
           </div>
